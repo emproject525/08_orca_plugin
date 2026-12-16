@@ -25,7 +25,7 @@ else if (top[1] !== manifest) errors.push(`latest CHANGELOG.md entry is ${top[1]
 const base = process.argv[2] ?? 'origin/main'
 let previous = null
 try {
-  previous = JSON.parse(git('show', `${base}:orca-plugin.json`)).version
+  previous = JSON.parse(git("show", `${base}:./orca-plugin.json`)).version
 } catch {
   console.log(`(base "${base}" not found: skipping the comparison with the previous version)`)
 }
@@ -41,7 +41,7 @@ if (previous) {
 
 if (errors.length) {
   console.error(`Release check failed:\n${errors.map((e) => `  - ${e}`).join('\n')}`)
-  console.error('\nSee CONTRIBUTING.md, section "Versions, changelog and tags".')
+  console.error('\nSee AGENTS.md, section "Mandatory for every change that will reach main".')
   process.exit(1)
 }
-console.log(`Release check OK: ${manifest} (tag v${manifest} is created automatically once on main)`)
+console.log(`Release check OK: ${manifest}`)

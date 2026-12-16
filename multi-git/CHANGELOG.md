@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 — 2026-12-16
+
+Housekeeping, no change to the panel. Multi Git has its own neon green pixel "M" icon instead of
+Git Log's icon, cover and screenshots. The README now covers only what Multi Git changes and links
+to Git Log's README for the rest. LICENSE keeps the original copyright and adds emproject525 for
+the changes. Files that only served the upstream repository (CONTRIBUTING.md and its GitHub
+release workflow) were removed, and the release check compares against the plugin's own folder.
+
 ## 0.3.0 — 2026-12-16
 
 The files behind diff and log editor tabs no longer show up in Orca's file and text search: the
