@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-16
+
+The files behind diff and log editor tabs no longer show up in Orca's file and text search: the
+plugin's `.orca-multi-git/` folder now gets a `.ignore` file, which also works in folder workspaces
+that are not Git repositories, and the log tab's file moved into that folder. Only the 10 most
+recent double-click diff tab files are kept (the preview tab's file is always kept); the new
+"Diff tab files kept" setting changes that number.
+
 ## 0.2.0 — 2026-12-16
 
 A single click on a changed file now previews its diff in one reused editor tab: clicking another

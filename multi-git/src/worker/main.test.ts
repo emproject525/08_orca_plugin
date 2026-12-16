@@ -62,7 +62,8 @@ test('resolves the focused workspace, pages the log and opens the editor tab', a
     assert.deepEqual(await worker.request('tab.open', {}), { ok: true })
     assert.deepEqual(h.callsOf('editor.open'), [{ workspaceId: 'wt-1', path: main.ANCHOR }])
     assert.equal(JSON.parse(readFileSync(join(root, main.ANCHOR), 'utf8')).root, root)
-    assert.match(readFileSync(join(root, '.git', 'info', 'exclude'), 'utf8'), /^\.orca-multi-git\.mgitlog$/m)
+    assert.match(readFileSync(join(root, '.git', 'info', 'exclude'), 'utf8'), /^\.orca-multi-git\/$/m)
+    assert.equal(readFileSync(join(root, '.orca-multi-git', '.ignore'), 'utf8').trim().split('\n').at(-1), '*')
     assert.equal(sh(root, 'status', '--porcelain'), '')
 
     await assert.rejects(worker.request('log.page', { root: tmpdir(), filter: {}, skip: 0 }))

@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "multi-git",
   "name": "Multi Git",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Git log for folder workspaces holding several repositories: pick a child repository, then browse its commit graph, branches and changed files as a folder tree. Based on emamalet/Orca-git-log-panel (MIT).",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -103,6 +103,15 @@
         "default": 2,
         "minimum": 1,
         "maximum": 4
+      },
+      {
+        "key": "keepDiffTabs",
+        "title": "Diff tab files kept",
+        "description": "How many files for diff tabs opened by double-click are kept in the workspace's .orca-multi-git folder; older ones are deleted. The preview tab's file is always kept.",
+        "type": "integer",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 100
       }
     ]
   },

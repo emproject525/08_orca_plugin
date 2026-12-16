@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -272,6 +272,10 @@ test('diff tab anchors are named after the file and commit, with the folder when
   assert.equal(validDiffRequest({ root: dir, hash: '0123456789abcdef', files, index: 0, preview: 'yes' }).preview, undefined)
   for (let i = 0; i < 45; i++) writeDiffAnchor(dir, { root: dir, hash: `${String(i).padStart(8, '0')}deadbeef`, files, index: 0 })
   assert.ok(existsSync(join(dir, first)), 'the preview anchor survives the clean-up of old pinned anchors')
+  const pinned = () => readdirSync(join(dir, '.orca-multi-git')).filter((f) => f.endsWith('.mgitdiff') && f !== PREVIEW_ANCHOR)
+  assert.equal(pinned().length, 10, 'ten pinned anchors are kept by default')
+  writeDiffAnchor(dir, { root: dir, hash: '99999999deadbeef', files, index: 0 }, 3)
+  assert.equal(pinned().length, 3, 'the keep count comes from the setting')
   rmSync(dir, { recursive: true, force: true })
 })
 

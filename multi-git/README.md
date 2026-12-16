@@ -7,6 +7,8 @@ workspaces that hold several repositories**, such as a folder of symlinks to rel
   (following symlinks, 2 levels by default, `Child repository search depth` setting) and shows a
   **repository picker** at the left of the toolbar. The last pick is remembered per folder.
 - The Date filter was removed.
+- Its tab files live in `.orca-multi-git/` with a `.ignore`, so Orca's search skips them; only the
+  last 10 pinned diff tab files are kept (`Diff tab files kept` setting).
 - A single click on a changed file previews its diff in one reused tab; a double-click (or Enter)
   opens it in a tab of its own.
 - It uses its own file names (`.mgitlog`, `.mgitdiff`, `.orca-multi-git/`), so it can sit next to Git Log.

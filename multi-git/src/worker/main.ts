@@ -8,11 +8,12 @@ import { readDetails, readLogPage, readRefs, readSelectionFiles } from './log.ts
 import { checkPush } from './push.ts'
 import { focusedWorkspace, resolveRepo, toplevel, type ListedWorkspace, type Workspace } from './repo.ts'
 import { readFileDiff } from './diff.ts'
-import { DIFF_DIR, pickWorkspace, validDiffRequest, writeDiffAnchor } from './difftab.ts'
+import { DIFF_DIR, ensureAnchorDir, KEEP_DEFAULT, pickWorkspace, validDiffRequest, writeDiffAnchor } from './difftab.ts'
 import { createPatch } from './patch.ts'
 import { watchRepo, type RepoWatcher } from './watch.ts'
 
-export const ANCHOR = '.orca-multi-git.mgitlog'
+/** The log editor tab's file, inside the plugin's folder so its `.ignore` hides it from search. */
+export const ANCHOR = `${DIFF_DIR}/Log.mgitlog`
 
 let orcaApi: OrcaWorkerApi
 const repos = new Map<string, Git>()
@@ -58,8 +59,9 @@ async function openTab(input: { workspaceId?: string; root?: string; container?:
   const root = input.root ?? (await toplevel(workspace.path, path))
   if (!root) return { ok: false, reason: 'This workspace is not a Git repository.' }
   const container = typeof input.container === 'string' && input.container ? input.container : undefined
+  ensureAnchorDir(workspace.path)
   writeFileSync(join(workspace.path, ANCHOR), `${JSON.stringify({ root, workspaceId: workspace.id, ...(container ? { container } : {}) }, null, 2)}\n`)
-  if (inside(root, workspace.path)) await exclude(createGit(root, path), root, ANCHOR)
+  if (inside(root, workspace.path)) await exclude(createGit(root, path), root, `${DIFF_DIR}/`)
   await orcaApi.host.call('editor.open', { workspaceId: workspace.id, path: ANCHOR })
   return { ok: true }
 }
@@ -139,7 +141,8 @@ export default function activate(orca: OrcaWorkerApi): void {
       if ('reason' in focused) return { ok: false, reason: focused.reason }
       workspace = focused
     }
-    const path = writeDiffAnchor(workspace.path, req)
+    const keep = Math.min(100, Math.max(1, Math.floor(Number(await setting('keepDiffTabs', KEEP_DEFAULT))) || KEEP_DEFAULT))
+    const path = writeDiffAnchor(workspace.path, req, keep)
     if (inside(req.root, workspace.path)) await exclude(git, req.root, `${DIFF_DIR}/`)
     await orca.host.call('editor.open', { workspaceId: workspace.id, path })
     return { ok: true }

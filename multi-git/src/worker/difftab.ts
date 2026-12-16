@@ -5,7 +5,8 @@ import type { ListedWorkspace, Workspace } from './repo.ts'
 
 /** Folder, inside the workspace, holding the small files that diff tabs open. */
 export const DIFF_DIR = '.orca-multi-git'
-const KEEP = 40
+/** How many diff tab anchors are kept by default (the `keepDiffTabs` setting); older ones are deleted. */
+export const KEEP_DEFAULT = 10
 /** The anchor every preview overwrites, so one tab shows whichever file was clicked last. */
 export const PREVIEW_ANCHOR = 'Preview.mgitdiff'
 
@@ -57,12 +58,23 @@ export function pickWorkspace(workspaces: ListedWorkspace[], root: string, prefe
 }
 
 /**
- * Writes the anchor a diff tab opens, removing the oldest ones beyond a few dozen. A preview always
- * goes to the same anchor, so its open tab picks up the new content instead of a new tab opening.
+ * Creates the plugin's folder in the workspace with a `.ignore` that hides it from Orca's file and
+ * text search (ripgrep honours `.ignore` files, also in folders that are not Git repositories).
  */
-export function writeDiffAnchor(workspacePath: string, req: DiffTabRequest): string {
+export function ensureAnchorDir(workspacePath: string): string {
   const dir = join(workspacePath, DIFF_DIR)
   mkdirSync(dir, { recursive: true })
+  const ignore = join(dir, '.ignore')
+  if (!existsSync(ignore)) writeFileSync(ignore, '# Files for Multi Git editor tabs: keep them out of search.\n*\n')
+  return dir
+}
+
+/**
+ * Writes the anchor a diff tab opens, removing the oldest beyond `keep` (the preview's is kept). A preview always
+ * goes to the same anchor, so its open tab picks up the new content instead of a new tab opening.
+ */
+export function writeDiffAnchor(workspacePath: string, req: DiffTabRequest, keep = KEEP_DEFAULT): string {
+  const dir = ensureAnchorDir(workspacePath)
   const name = req.preview ? PREVIEW_ANCHOR : diffAnchorName(req.files, req.index, req.hash)
   const { workspaceId: _, preview: __, ...content } = req
   writeFileSync(join(dir, name), `${JSON.stringify(content)}\n`)
@@ -70,7 +82,7 @@ export function writeDiffAnchor(workspacePath: string, req: DiffTabRequest): str
     .filter((file) => file.endsWith('.mgitdiff') && file !== name && file !== PREVIEW_ANCHOR)
     .map((file) => ({ file, time: statSync(join(dir, file)).mtimeMs }))
     .sort((a, b) => b.time - a.time)
-    .slice(KEEP - 1)
+    .slice(Math.max(1, keep) - 1)
   for (const { file } of old) {
     try {
       unlinkSync(join(dir, file))
