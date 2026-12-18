@@ -18,6 +18,9 @@ document only covers what Multi Git changes.
 - **Click to preview a diff.** A single click on a changed file shows its diff in one reused
   preview tab; clicking another file replaces that tab's content. A double-click (or Enter) opens
   the file in a tab of its own, as before. The clicked file stays highlighted.
+- **Follows the focused workspace by id.** The panel finds the focused workspace by the id Orca
+  gives it, so switching between workspaces that share a name and branch (several repositories all
+  called "main" on branch main) shows the right repository.
 - **No Date filter.** The toolbar keeps the text, Branch, User and Paths filters.
 - **Tab files stay out of the way.** The small files behind diff and log tabs live in the
   workspace's `.orca-multi-git/` folder, which gets a `.ignore` so Orca's file and text search skip

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2 — 2026-12-18
+
+The panel now finds the focused workspace by the id Orca gives it, instead of by its name and
+branch. Before, workspaces that share a name and branch (such as several repositories all named
+"main" on branch main) could show another repository's log or ask which one to show, and switching
+between them did not refresh the panel.
+
 ## 0.3.1 — 2026-12-16
 
 Housekeeping, no change to the panel. Multi Git has its own neon green pixel "M" icon instead of

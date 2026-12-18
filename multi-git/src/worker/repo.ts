@@ -21,6 +21,7 @@ export interface ListedWorkspace {
 }
 
 interface Context {
+  workspaceId?: string
   branch: string
   displayName: string
   terminals?: { id: string; title?: string }[]
@@ -53,11 +54,13 @@ export function mentions(text: string, path: string): boolean {
 }
 
 /**
- * Picks the listed workspace that `workspace.readContext` describes. The context carries no id or
- * path, so same-named workspaces are told apart by branch, then by the paths their terminal titles
- * show (shells usually print their cwd there), then by `prefer` (a previous choice).
+ * Picks the listed workspace that `workspace.readContext` describes: by its `workspaceId` when Orca
+ * sends one. Older Orca sends no id, so same-named workspaces are told apart by branch, then by the
+ * paths their terminal titles show (shells usually print their cwd there), then by `prefer`.
  */
 export function matchWorkspace(context: Context, workspaces: ListedWorkspace[], prefer?: string | null): Match {
+  const byId = context.workspaceId ? workspaces.find((w) => w.id === context.workspaceId) : undefined
+  if (byId) return isLocal(byId) ? { workspace: byId } : { remote: true }
   const named = workspaces.filter((w) => w.name === context.displayName)
   let pool = named.length ? named : workspaces.filter((w) => basename(w.path) === context.displayName)
   const sameBranch = pool.filter((w) => shortBranch(w.branch) === shortBranch(context.branch))

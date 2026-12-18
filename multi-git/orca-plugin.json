@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "multi-git",
   "name": "Multi Git",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Git log for folder workspaces holding several repositories: pick a child repository, then browse its commit graph, branches and changed files as a folder tree. Based on emamalet/Orca-git-log-panel (MIT).",
   "license": "MIT",
   "icon": "images/icon.png",

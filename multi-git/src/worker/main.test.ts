@@ -180,6 +180,9 @@ test('same-named workspaces are told apart by terminal titles, then by a previou
     assert.ok(unclear && 'ambiguous' in unclear)
     assert.deepEqual(unclear.ambiguous.map((w) => w.id), ['a', 'a2', 'b'])
     assert.deepEqual(matchWorkspace(context('Copilot'), list, 'b'), { workspace: list[2] })
+    // Orca's own workspace id wins over titles and over a previous choice.
+    const withId = { ...context(`pwsh ${a}`), workspaceId: 'a2' }
+    assert.deepEqual(matchWorkspace(withId, list, 'b'), { workspace: list[1] })
   } finally {
     rmSync(a, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
     rmSync(`${a}-sibling`, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
