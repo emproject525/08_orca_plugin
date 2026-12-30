@@ -1,12 +1,12 @@
 import type { ActionRequest, ActionResult, BranchRef, CommitRow, FileChange, LogFilter, RefsResult, RepoInfo, RepoResult, RewriteKind, ChildRepo, WorkspaceChoice } from '../shared/protocol.ts'
 import { api, copyText, errorMessage, orca } from './api.ts'
 import { renderBranches } from './branches.ts'
-import { renderDetails, renderMany, renderPlaceholder } from './details.ts'
+import { renderChanges, renderDetails, renderMany, renderPlaceholder } from './details.ts'
 import { openDiff, type DiffMode } from './diff.ts'
 import { askDirtyCheckout, askName, askPatch, askPush, askRebasePlan, askReset, busy, confirm, editMessage, pushedWarning } from './dialogs.ts'
 import { append, h, icon } from './dom.ts'
 import { createFilterBar } from './filters.ts'
-import { reachableFrom, refLabels, relativeDate, fullDate, shortHash } from './format.ts'
+import { reachableFrom, refLabels, relativeDate, fullDate, shortHash, WORKTREE } from './format.ts'
 import { computeGraph, graphSvg, ROW_HEIGHT, type GraphRow } from './graph.ts'
 import { showMenu, type MenuEntry } from './menu.ts'
 
@@ -77,6 +77,12 @@ let filter: LogFilter = {}
 /** Select HEAD's commit once the log of a newly opened repository loads. */
 let selectHead = false
 const selected = new Set<string>()
+/** The details pane shows the uncommitted changes instead of the selected commits. */
+let showingChanges = false
+/** The uncommitted changes: null until loaded, a message when they could not be read. */
+let changes: FileChange[] | string | null = null
+let changesKey = ''
+let changesToken = 0
 let anchor = -1
 let cursor = -1
 const collapsed = new Set(prefs.collapsed)
@@ -98,6 +104,7 @@ const fetchButton = h('button', { class: 'tool', title: 'Fetch all remotes' }, i
 const pushButton = h('button', { class: 'tool', title: 'Push…' }, icon('push'))
 const repoSelect = h('select', { class: 'repo-select', title: 'Repository', 'aria-label': 'Repository', hidden: true }) as HTMLSelectElement
 const statusChip = h('button', { class: 'status-chip', hidden: true })
+const changesChip = h('button', { class: 'status-chip changes-chip', hidden: true })
 const tabButton = h('button', { class: 'tool', title: 'Open Multi Git in an editor tab' }, icon('external'))
 
 const filterBar = createFilterBar({
@@ -119,6 +126,7 @@ const toolbar = h(
   ...filterBar.elements,
   h('div', { class: 'spacer' }),
   statusChip,
+  changesChip,
   fetchButton,
   pushButton,
   refreshButton,
@@ -493,6 +501,52 @@ function renderStatus(): void {
   pushButton.title = head.branch ? `Push ${head.branch}…` : 'Check out a branch to push it'
 }
 
+/** The toolbar chip next to the branch: how many files have uncommitted changes. */
+function renderChangesChip(): void {
+  changesChip.hidden = !repo
+  const n = Array.isArray(changes) ? changes.length : 0
+  changesChip.classList.toggle('dirty', n > 0)
+  changesChip.classList.toggle('on', showingChanges)
+  changesChip.replaceChildren()
+  append(changesChip, [icon('edit'), h('span', null, n ? `${count(n)} change${n === 1 ? '' : 's'}` : 'No changes')])
+  changesChip.title = `${typeof changes === 'string' ? changes : n ? `${n} uncommitted change${n === 1 ? '' : 's'}` : 'No uncommitted changes'}\nClick to see them`
+}
+
+/** Reads the uncommitted changes; the pane and chip re-render only when they differ. */
+async function loadChanges(): Promise<void> {
+  if (!repo) return
+  const token = ++changesToken
+  const root = repo.root
+  let next: FileChange[] | string
+  try {
+    next = (await api.changes(root)).files
+  } catch (error) {
+    next = errorMessage(error)
+  }
+  if (token !== changesToken || root !== repo?.root) return
+  const key = JSON.stringify(next)
+  if (key === changesKey && changes !== null) return
+  changesKey = key
+  changes = next
+  renderChangesChip()
+  if (showingChanges) updateDetails()
+}
+
+function showChanges(): void {
+  showingChanges = true
+  selected.clear()
+  anchor = cursor = -1
+  if (!prefs.details) {
+    prefs.details = true
+    savePrefs()
+    applyLayout()
+  }
+  renderRows()
+  renderChangesChip()
+  updateDetails()
+  void loadChanges()
+}
+
 let refreshing: Promise<void> | null = null
 async function refreshAll(): Promise<void> {
   if (refreshing) return refreshing
@@ -508,7 +562,7 @@ async function refreshAll(): Promise<void> {
     repo = { ...result.repo, workspaceId: repo.workspaceId }
     if (repo.operation) showOperationBanner()
     else if (wasOperation) hideBanner()
-    await Promise.all([loadRefs(), reloadLog(true)])
+    await Promise.all([loadRefs(), reloadLog(true), loadChanges()])
   })().finally(() => (refreshing = null))
   return refreshing
 }
@@ -524,6 +578,9 @@ function setRepo(next: RepoInfo): void {
   repo = next
   loadError = null
   if (!same) {
+    showingChanges = false
+    changes = null
+    changesKey = ''
     selected.clear()
     anchor = cursor = -1
     selectHead = true
@@ -533,6 +590,8 @@ function setRepo(next: RepoInfo): void {
     void api.watch(next.root).catch(() => undefined)
   }
   if (next.operation) showOperationBanner()
+  renderChangesChip()
+  void loadChanges()
   void loadRefs()
   void reloadLog(same)
 }
@@ -841,6 +900,10 @@ function ensureVisible(index: number): void {
 }
 
 function selectionChanged(): void {
+  if (selected.size && showingChanges) {
+    showingChanges = false
+    renderChangesChip()
+  }
   renderRows()
   updateDetails()
 }
@@ -1010,6 +1073,11 @@ let detailsToken = 0
 function updateDetails(): void {
   clearTimeout(detailsTimer)
   if (!prefs.details) return
+  if (showingChanges && repo) {
+    const root = repo.root
+    renderChanges(detailsPane, changes, (files, index, preview) => void showDiff(root, WORKTREE, files, index, preview))
+    return
+  }
   const hashes = selectedHashes()
   if (!repo || !hashes.length) {
     renderPlaceholder(detailsPane, repo ? 'Select a commit to see its details.' : '')
@@ -1297,6 +1365,7 @@ detailsToggle.addEventListener('click', () => {
 refreshButton.addEventListener('click', () => void refreshAll())
 fetchButton.addEventListener('click', () => void fetchAll())
 pushButton.addEventListener('click', () => void pushBranch())
+changesChip.addEventListener('click', () => showChanges())
 statusChip.addEventListener('click', () => {
   const hash = refs?.head.hash ?? repo?.head.hash
   if (hash) void jumpTo(hash)
@@ -1336,6 +1405,11 @@ addEventListener('focus', () => {
   lastFocusRefresh = Date.now()
   if (repo) scheduleRefresh(50)
 })
+
+// Edits to files leave no trace in .git: look for them every few seconds while the panel is visible.
+setInterval(() => {
+  if (repo && document.visibilityState === 'visible') void loadChanges()
+}, 4000)
 
 applyLayout()
 renderEmpty()

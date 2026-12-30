@@ -113,6 +113,8 @@ export interface FileChange {
   /** For a multi-commit selection: the file is diffed from ase (a commit, or the empty tree) to 	ip. */
   base?: string
   tip?: string
+  /** An uncommitted change (its hash is git's null id): staged, unstaged, or a new untracked file. */
+  stage?: 'staged' | 'unstaged' | 'untracked'
 }
 
 export interface CommitDetails {
@@ -251,7 +253,8 @@ declare module 'orca' {
     'repo.watch': { input: { root: string }; output: { ok: boolean } }
     'log.page': { input: { root: string; filter: LogFilter; skip: number; limit?: number }; output: LogPage }
     'commit.details': { input: { root: string; hash: string }; output: CommitDetails }
-    'file.diff': { input: { root: string; hash: string; path: string; oldPath?: string; base?: string; tip?: string; wholeFile?: boolean }; output: FileDiff }
+    'file.diff': { input: { root: string; hash: string; path: string; oldPath?: string; base?: string; tip?: string; stage?: FileChange['stage']; wholeFile?: boolean }; output: FileDiff }
+    'worktree.changes': { input: { root: string }; output: { files: FileChange[] } }
     'patch.create': { input: { root: string; hashes: string[]; path?: string; overwrite?: boolean }; output: PatchResult }
     'action.check': { input: { root: string; kind: RewriteKind; hashes: string[] }; output: CheckResult }
     'push.check': { input: { root: string; remote?: string; remoteBranch?: string }; output: PushPlan }

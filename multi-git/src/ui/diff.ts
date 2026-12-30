@@ -2,7 +2,7 @@ import type { DiffHunk, DiffLine, FileChange, FileDiff } from '../shared/protoco
 import { api, errorMessage } from './api.ts'
 import { h, icon } from './dom.ts'
 import { changedRange, changeStarts, splitRows } from './diffmodel.ts'
-import { shortHash, STATUS_NAMES } from './format.ts'
+import { revisionLabel, STATUS_NAMES } from './format.ts'
 import { closePopups } from './menu.ts'
 
 export type DiffMode = 'split' | 'unified'
@@ -135,10 +135,10 @@ export function openDiff(options: DiffOptions): void {
     title.replaceChildren(
       h('span', { class: `status-letter st-${letter}`, title: STATUS_NAMES[letter] ?? file.status }, letter),
       h('span', { class: 'path', title: file.path }, file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path),
-      h('span', { class: 'mono muted' }, shortHash(hash))
+      h('span', { class: 'mono muted' }, revisionLabel(hash, file))
     )
     counter.textContent = `${index + 1}/${files.length}`
-    if (options.embedded) document.title = `${file.path.slice(file.path.lastIndexOf('/') + 1)} @${shortHash(hash)}`
+    if (options.embedded) document.title = `${file.path.slice(file.path.lastIndexOf('/') + 1)} @${revisionLabel(hash, file)}`
     prevFile.disabled = index === 0
     nextFile.disabled = index === files.length - 1
     modeButton.textContent = mode === 'split' ? 'Side-by-side' : 'Unified'

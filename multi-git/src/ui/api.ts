@@ -49,11 +49,12 @@ export const api = {
   diff: (root: string, hash: string, file: FileChange, wholeFile: boolean): Promise<FileDiff> =>
     orca.plugin.request(
       'file.diff',
-      { root, hash, path: file.path, ...(file.oldPath ? { oldPath: file.oldPath } : {}), ...(file.base ? { base: file.base, tip: file.tip } : {}), wholeFile },
+      { root, hash, path: file.path, ...(file.oldPath ? { oldPath: file.oldPath } : {}), ...(file.base ? { base: file.base, tip: file.tip } : {}), ...(file.stage ? { stage: file.stage } : {}), wholeFile },
       LONG
     ),
   selectionFiles: (root: string, hashes: string[]): Promise<{ files: FileChange[] }> =>
     orca.plugin.request('selection.files', { root, hashes }, LONG),
+  changes: (root: string): Promise<{ files: FileChange[] }> => orca.plugin.request('worktree.changes', { root }),
   dirty: (root: string): Promise<{ files: string[] }> => orca.plugin.request('repo.dirty', { root }),
   pushCheck: (root: string, remote?: string, remoteBranch?: string): Promise<PushPlan> =>
     orca.plugin.request('push.check', { root, ...(remote ? { remote } : {}), ...(remoteBranch ? { remoteBranch } : {}) }, LONG),

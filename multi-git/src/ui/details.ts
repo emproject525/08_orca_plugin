@@ -1,7 +1,7 @@
 import type { CommitDetails, CommitRow, FileChange } from '../shared/protocol.ts'
 import { h, icon } from './dom.ts'
 import { buildFileTree, type DirNode } from './filetree.ts'
-import { fullDate, shortHash, STATUS_NAMES } from './format.ts'
+import { fullDate, shortHash, STAGE_NAMES, STATUS_NAMES } from './format.ts'
 
 const INDENT = 16
 /** Folders the user folded, by path; kept while moving between commits. */
@@ -25,7 +25,13 @@ export function renderPlaceholder(container: HTMLElement, text: string): void {
  * The changed files as a foldable folder tree. A click previews `files[index]`'s diff in a reused
  * tab; a double-click (or Enter) opens it in a tab of its own.
  */
-function filesSection(files: FileChange[], note: string | null, openDiff: (index: number, preview: boolean) => void): HTMLElement {
+function filesSection(
+  files: FileChange[],
+  note: string | null,
+  openDiff: (index: number, preview: boolean) => void,
+  heading = `${files.length} file${files.length === 1 ? '' : 's'} changed`,
+  emptyText = 'No changes'
+): HTMLElement {
   let clickTimer: ReturnType<typeof setTimeout> | undefined
   let active: HTMLElement | null = null
   const mark = (row: HTMLElement) => {
@@ -42,7 +48,7 @@ function filesSection(files: FileChange[], note: string | null, openDiff: (index
         class: `file openable st-${letter}`,
         style: `padding-left:${depth * INDENT + 18}px`,
         tabindex: '0',
-        title: `${STATUS_NAMES[letter] ?? f.status}: ${f.oldPath ? `${f.oldPath} → ` : ''}${f.path}\nClick to preview the changes, double-click to keep them open in a tab`,
+        title: `${f.stage === 'untracked' ? STAGE_NAMES.untracked : (STATUS_NAMES[letter] ?? f.status)}: ${f.oldPath ? `${f.oldPath} → ` : ''}${f.path}\nClick to preview the changes, double-click to keep them open in a tab`,
         onclick: (event: MouseEvent) => {
           mark(row)
           clearTimeout(clickTimer)
@@ -115,8 +121,36 @@ function filesSection(files: FileChange[], note: string | null, openDiff: (index
   return h(
     'div',
     { class: 'section' },
-    h('div', { class: 'files-title' }, `${files.length} file${files.length === 1 ? '' : 's'} changed`, note ? h('span', { class: 'muted' }, note) : null, treeTools),
-    ...(rows.length ? rows : [h('div', { class: 'muted' }, 'No changes')])
+    h('div', { class: 'files-title' }, heading, note ? h('span', { class: 'muted' }, note) : null, treeTools),
+    ...(rows.length ? rows : [h('div', { class: 'muted' }, emptyText)])
+  )
+}
+
+/**
+ * The uncommitted changes, staged then unstaged (untracked files included), each a folder tree.
+ * `files` is null while loading, or an error message.
+ */
+export function renderChanges(
+  container: HTMLElement,
+  files: FileChange[] | string | null,
+  openDiff: (files: FileChange[], index: number, preview: boolean) => void
+): void {
+  if (!Array.isArray(files)) {
+    container.replaceChildren(h('div', { class: 'section muted' }, files ?? 'Loading the uncommitted changes…'))
+    return
+  }
+  const staged = files.filter((f) => f.stage === 'staged')
+  const unstaged = files.filter((f) => f.stage !== 'staged')
+  const untracked = unstaged.filter((f) => f.stage === 'untracked').length
+  const section = (list: FileChange[], heading: string, note: string | null, emptyText: string) =>
+    filesSection(list, note, (index, preview) => openDiff(list, index, preview), heading, emptyText)
+  container.replaceChildren(
+    ...(files.length
+      ? [
+          section(unstaged, `Unstaged (${unstaged.length})`, untracked ? `${untracked} untracked` : null, 'Nothing unstaged'),
+          section(staged, `Staged (${staged.length})`, null, 'Nothing staged')
+        ]
+      : [h('div', { class: 'section muted' }, 'No uncommitted changes.')])
   )
 }
 

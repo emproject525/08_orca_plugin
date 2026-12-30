@@ -1,4 +1,4 @@
-import type { BranchRef, CommitRow } from '../shared/protocol.ts'
+import type { BranchRef, CommitRow, FileChange } from '../shared/protocol.ts'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -70,6 +70,16 @@ export function refLabels(refs: string[], currentBranch: string | null): RefLabe
 
 export function shortHash(hash: string): string {
   return hash.slice(0, 8)
+}
+
+/** git's null id: the panel's stand-in commit for uncommitted changes. */
+export const WORKTREE = '0000000000000000000000000000000000000000'
+
+export const STAGE_NAMES = { staged: 'Staged', unstaged: 'Unstaged', untracked: 'Untracked' } as const
+
+/** What a diff of `file` compares: a short hash, or which side of the uncommitted changes. */
+export function revisionLabel(hash: string, file: FileChange): string {
+  return hash === WORKTREE ? STAGE_NAMES[file.stage ?? 'unstaged'] : shortHash(hash)
 }
 
 /** Commits reachable from `head` among the loaded rows (the rest are greyed out). */

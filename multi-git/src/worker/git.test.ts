@@ -10,6 +10,8 @@ import { readDetails, readLogPage, readRefs, readSelectionFiles } from './log.ts
 import { checkPush } from './push.ts'
 import { readFileDiff } from './diff.ts'
 import { createPatch } from './patch.ts'
+import { readChanges, readWorktreeDiff, WORKTREE } from './changes.ts'
+import { isRelevant } from './watch.ts'
 import { diffAnchorName, pickWorkspace, PREVIEW_ANCHOR, validDiffRequest, writeDiffAnchor } from './difftab.ts'
 
 const dirs: string[] = []
@@ -362,4 +364,42 @@ test('selection files span the selected commits, with a diff per file range', as
   assert.deepEqual(diff.hunks[0].lines.filter((l) => l.kind === '+').map((l) => l.text), ['more'])
   const root1 = await readSelectionFiles(git, [hashes[0]])
   assert.equal(root1[0].base, '4b825dc642cb6eb9a060e54bf8d69288fbee4904')
+})
+test('uncommitted changes: staged, unstaged and untracked files, each with its own diff', async () => {
+  const { root } = repo(3)
+  const git = createGit(root)
+  writeFileSync(join(root, 'f1.txt'), '1\nstaged\n')
+  sh(root, 'add', 'f1.txt')
+  writeFileSync(join(root, 'f1.txt'), '1\nstaged\nunstaged\n')
+  sh(root, 'mv', 'f2.txt', 'moved.txt')
+  rmSync(join(root, 'f3.txt'))
+  writeFileSync(join(root, 'new file.txt'), 'brand new\n')
+
+  const files = await readChanges(git)
+  assert.deepEqual(files, [
+    { status: 'M', path: 'f1.txt', stage: 'staged' },
+    { status: 'R', path: 'moved.txt', oldPath: 'f2.txt', stage: 'staged' },
+    { status: 'M', path: 'f1.txt', stage: 'unstaged' },
+    { status: 'D', path: 'f3.txt', stage: 'unstaged' },
+    { status: 'A', path: 'new file.txt', stage: 'untracked' }
+  ])
+
+  const added = (diff: { hunks: { lines: { kind: string; text: string }[] }[] }) =>
+    diff.hunks.flatMap((hunk) => hunk.lines.filter((line) => line.kind === '+').map((line) => line.text))
+  assert.deepEqual(added(await readWorktreeDiff(git, files[0])), ['staged'])
+  assert.deepEqual(added(await readWorktreeDiff(git, files[2])), ['unstaged'])
+  assert.deepEqual(added(await readWorktreeDiff(git, files[4])), ['brand new'])
+  const removed = await readWorktreeDiff(git, files[3])
+  assert.deepEqual(removed.hunks[0].lines.map((line) => line.kind), ['-'])
+  // Staging rewrites the index, so the watcher refreshes the panel on it.
+  assert.ok(isRelevant('index'))
+  assert.ok(!isRelevant('index.lock'))
+})
+
+test('a diff tab of an uncommitted change keeps its stage and is named after it', () => {
+  const files = [{ status: 'M', path: 'src/a.ts', stage: 'unstaged' as const }]
+  const req = validDiffRequest({ root: '/r', hash: WORKTREE, files, index: 0 })
+  assert.equal(req.files[0].stage, 'unstaged')
+  assert.equal(diffAnchorName(req.files, 0, WORKTREE), 'a.ts @unstaged.mgitdiff')
+  assert.throws(() => validDiffRequest({ root: '/r', hash: WORKTREE, files: [{ ...files[0], stage: 'other' }], index: 0 }))
 })

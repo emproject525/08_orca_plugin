@@ -19,8 +19,11 @@ export function diffAnchorName(files: FileChange[], index: number, hash: string)
   const name = baseName(path)
   const parts = path.split('/')
   const twin = files.some((f, i) => i !== index && baseName(f.path) === name) && parts.length > 1
-  return `${safe(name)}${twin ? ` (${safe(parts[parts.length - 2])})` : ''} @${hash.slice(0, 8)}.mgitdiff`
+  const at = /^0+$/.test(hash) ? (files[index].stage ?? 'changes') : hash.slice(0, 8)
+  return `${safe(name)}${twin ? ` (${safe(parts[parts.length - 2])})` : ''} @${at}.mgitdiff`
 }
+
+const STAGES = new Set(['staged', 'unstaged', 'untracked'])
 
 export function validDiffRequest(input: unknown): DiffTabRequest {
   const req = (input ?? {}) as DiffTabRequest
@@ -31,7 +34,14 @@ export function validDiffRequest(input: unknown): DiffTabRequest {
     if (!isText(f?.path) || !isText(f?.status) || (f.oldPath !== undefined && !isText(f.oldPath))) throw new Error('Invalid diff request.')
     const commit = (value: unknown) => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value)
     if ((f.base !== undefined || f.tip !== undefined) && !(commit(f.base) && commit(f.tip))) throw new Error('Invalid diff request.')
-    return { status: f.status, path: f.path, ...(f.oldPath ? { oldPath: f.oldPath } : {}), ...(f.base ? { base: f.base, tip: f.tip } : {}) }
+    if (f.stage !== undefined && !STAGES.has(f.stage)) throw new Error('Invalid diff request.')
+    return {
+      status: f.status,
+      path: f.path,
+      ...(f.oldPath ? { oldPath: f.oldPath } : {}),
+      ...(f.base ? { base: f.base, tip: f.tip } : {}),
+      ...(f.stage ? { stage: f.stage } : {})
+    }
   })
   const index = Math.floor(Number(req.index))
   if (!(index >= 0 && index < files.length)) throw new Error('Invalid diff request.')

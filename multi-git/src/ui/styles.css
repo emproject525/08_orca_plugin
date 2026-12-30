@@ -1607,3 +1607,21 @@ textarea.field {
 .node-row .ic-folder {
   color: var(--muted-fg);
 }
+/* Uncommitted changes chip, next to the branch chip. */
+.changes-chip .icon {
+  color: var(--muted-fg);
+}
+
+.changes-chip {
+  color: var(--muted-fg);
+}
+
+.changes-chip.dirty,
+.changes-chip.dirty .icon {
+  color: var(--c2);
+  font-weight: 600;
+}
+
+.changes-chip.on {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}

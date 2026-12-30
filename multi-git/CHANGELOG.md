@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-30
+
+A Changes chip next to the branch chip shows how many files have uncommitted changes. Clicking it
+lists them in the details pane as folder trees, Unstaged (untracked files included) and Staged;
+clicking a file previews its diff and a double-click keeps it open in a tab, as for commits. The
+list follows staging right away and edits to files within a few seconds. Viewing only: stage and
+commit in Orca or a terminal.
+
 ## 0.3.2 — 2026-12-18
 
 The panel now finds the focused workspace by the id Orca gives it, instead of by its name and

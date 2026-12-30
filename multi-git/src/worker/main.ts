@@ -8,6 +8,7 @@ import { readDetails, readLogPage, readRefs, readSelectionFiles } from './log.ts
 import { checkPush } from './push.ts'
 import { focusedWorkspace, resolveRepo, toplevel, type ListedWorkspace, type Workspace } from './repo.ts'
 import { readFileDiff } from './diff.ts'
+import { readChanges, readWorktreeDiff, WORKTREE } from './changes.ts'
 import { DIFF_DIR, ensureAnchorDir, KEEP_DEFAULT, pickWorkspace, validDiffRequest, writeDiffAnchor } from './difftab.ts'
 import { createPatch } from './patch.ts'
 import { watchRepo, type RepoWatcher } from './watch.ts'
@@ -105,9 +106,13 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('commit.details', async ({ root, hash }) => readDetails(await gitFor(root), hash))
 
-  orca.panels.handle('file.diff', async ({ root, hash, path, oldPath, base, tip, wholeFile }) =>
-    readFileDiff(await gitFor(root), hash, path, oldPath, Boolean(wholeFile), base || tip ? { base: String(base), tip: String(tip) } : undefined)
-  )
+  orca.panels.handle('file.diff', async ({ root, hash, path, oldPath, base, tip, stage, wholeFile }) => {
+    const git = await gitFor(root)
+    if (hash === WORKTREE) return readWorktreeDiff(git, { status: 'M', path, ...(oldPath ? { oldPath } : {}), stage }, Boolean(wholeFile))
+    return readFileDiff(git, hash, path, oldPath, Boolean(wholeFile), base || tip ? { base: String(base), tip: String(tip) } : undefined)
+  })
+
+  orca.panels.handle('worktree.changes', async ({ root }) => ({ files: await readChanges(await gitFor(root)) }))
 
   orca.panels.handle('selection.files', async ({ root, hashes }) => ({ files: await readSelectionFiles(await gitFor(root), hashes) }))
 

@@ -18,6 +18,10 @@ document only covers what Multi Git changes.
 - **Click to preview a diff.** A single click on a changed file shows its diff in one reused
   preview tab; clicking another file replaces that tab's content. A double-click (or Enter) opens
   the file in a tab of its own, as before. The clicked file stays highlighted.
+- **Uncommitted changes.** A Changes chip next to the branch chip counts the files with
+  uncommitted changes. Click it to list them in the details pane, Unstaged (untracked files
+  included) and Staged, as folder trees; click a file to preview its diff, double-click to keep it
+  in a tab. It only shows the changes: stage and commit in Orca or a terminal.
 - **Follows the focused workspace by id.** The panel finds the focused workspace by the id Orca
   gives it, so switching between workspaces that share a name and branch (several repositories all
   called "main" on branch main) shows the right repository.
